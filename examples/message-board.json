@@ -1,7 +1,7 @@
 {
   "name": "Message Board",
   "description": "Messages from family on a tablet on the wall, for someone who lives on their own. They only read it; the family posts from their own devices.",
-  "version": 4,
+  "version": 5,
   "sync": {
     "foregroundSeconds": 60
   },
@@ -28,15 +28,21 @@
           "type": "longtext"
         },
         {
+          "id": "board",
+          "label": "On the board",
+          "type": "select",
+          "options": [
+            "Show",
+            "Hide"
+          ],
+          "display": "radio",
+          "default": "Show"
+        },
+        {
           "id": "post_at",
           "label": "Post at",
           "type": "datetime",
           "default": "now"
-        },
-        {
-          "id": "expires",
-          "label": "Expires",
-          "type": "datetime"
         }
       ]
     }
@@ -45,13 +51,13 @@
     {
       "id": "how_built",
       "label": "How this app is built",
-      "content": "# How this app is built\n\nA **message board** for someone who lives on their own: a tablet on the wall or on a stand, always plugged in, shows messages from their family. They only read it. There's nothing on the screen to tap. The family posts and removes messages from their own phones and computers.\n\n**One table**, *Messages*:\n\n- **Emoji:** one emoji, shown very large in front of the message (❤️ 📞 🚗 💊 🎂). It's an *Emoji* field: on a computer, click it to pick one; on a phone, type one with the emoji keyboard. Leave it empty if you like: the message still lines up with the others.\n- **Message:** what to say, in plain words.\n- **Post at:** when it first appears. A new message starts at **now** (the field's *Default: now* in the Schema Editor), so it shows right away; set it later to write a message ahead of time.\n- **Expires:** when it disappears. Leave it empty to keep it up until you delete it.\n\n## Setting up the tablet\n\n1. Give the tablet **its own cloud storage account** (for example a new iCloud account), not anyone's personal one.\n2. Share this app with that account as **Read-Only**, so nothing on the tablet can change a message.\n3. On the tablet, open this app, then the **Message Board** report, and tap **Full window**: the report fills the screen. To leave full window, tap anywhere on the screen, then tap **Exit full window**.\n4. In the tablet's settings, set Auto-Lock to **Never** and keep it plugged in. A dead battery would leave a blank screen.\n\nThe tablet checks for new messages every minute (**⚙ App settings → Check for changes**), and the board redraws itself every minute, so a message appears at its *Post at* time and goes at *Expires* without anyone touching the tablet. If the tablet goes offline, it keeps showing the messages it has.\n\n---\n\n## About the Message Board report\n\nIt's one **SQL widget**, starting with three backticks and `report list`:\n\n- `list` shows each row as one line of large text, with no table around it. When the first column is an emoji, it's drawn larger still.\n- The query picks the messages showing right now: posted, and not expired.\n- Dates are stored as seconds since 1970. `strftime('%s', 'now')` is now in the same units.\n\nYou can add a title, or anything else in Markdown, above or below the widget in the Schema Editor.\n\nEvery message, showing or not:\n\n```report\nSELECT emoji AS Emoji, message AS Message,\n  datetime(CAST(post_at AS INTEGER), 'unixepoch', 'localtime') AS \"Post at\",\n  datetime(CAST(expires AS INTEGER), 'unixepoch', 'localtime') AS Expires\nFROM messages\nORDER BY CAST(post_at AS INTEGER) DESC\n```\n",
+      "content": "# How this app is built\n\nA **message board** for someone who lives on their own: a tablet on the wall or on a stand, always plugged in, shows messages from their family. They only read it. There's nothing on the screen to tap. The family posts and removes messages from their own phones and computers.\n\n**One table**, *Messages*:\n\n- **Emoji:** one emoji, shown very large in front of the message (❤️ 📞 🚗 💊 🎂). It's an *Emoji* field: on a computer, click it to pick one; on a phone, type one with the emoji keyboard. Leave it empty if you like: the message still lines up with the others.\n- **Message:** what to say, in plain words.\n- **On the board:** **Show** or **Hide**. A new message starts at *Show*. Choose *Hide* to take it down and keep it, to show again later. It's a *Select* field shown as radio buttons, with *Default: Show* (both set in the Schema Editor).\n- **Post at:** when it first appears. A new message starts at **now** (the field's *Default: now* in the Schema Editor), so it shows right away; set it later to write a message ahead of time.\n\n## Setting up the tablet\n\n1. Give the tablet **its own cloud storage account** (for example a new iCloud account), not anyone's personal one.\n2. Share this app with that account as **Read-Only**, so nothing on the tablet can change a message.\n3. On the tablet, open this app, then the **Message Board** report, and tap **Full window**: the report fills the screen. To leave full window, tap anywhere on the screen, then tap **Exit full window**.\n4. In the tablet's settings, set Auto-Lock to **Never** and keep it plugged in. A dead battery would leave a blank screen.\n\nThe tablet checks for new messages every minute (**⚙ App settings → Check for changes**), and the board redraws itself every minute, so a message appears at its *Post at* time, or goes when it's set to *Hide*, without anyone touching the tablet. If the tablet goes offline, it keeps showing the messages it has.\n\n---\n\n## About the Message Board report\n\nIt's one **SQL widget**, starting with three backticks and `report list`:\n\n- `list` shows each row as one line of large text, with no table around it. When the first column is an emoji, it's drawn larger still.\n- The query picks the messages set to *Show* whose *Post at* time has come.\n- Dates are stored as seconds since 1970. `strftime('%s', 'now')` is now in the same units.\n\nYou can add a title, or anything else in Markdown, above or below the widget in the Schema Editor.\n\nEvery message, showing or not:\n\n```report\nSELECT emoji AS Emoji, message AS Message, board AS \"On the board\",\n  datetime(CAST(post_at AS INTEGER), 'unixepoch', 'localtime') AS \"Post at\"\nFROM messages\nORDER BY CAST(post_at AS INTEGER) DESC\n```\n",
       "hidden": true
     },
     {
       "id": "board",
       "label": "Message Board",
-      "content": "```report list\nSELECT emoji AS Emoji, message AS Message\nFROM messages\nWHERE CAST(COALESCE(post_at, 0) AS INTEGER) <= CAST(strftime('%s', 'now') AS INTEGER)\n  AND (COALESCE(expires, '') = '' OR CAST(expires AS INTEGER) > CAST(strftime('%s', 'now') AS INTEGER))\nORDER BY CAST(post_at AS INTEGER) DESC\n```\n"
+      "content": "```report list\nSELECT emoji AS Emoji, message AS Message\nFROM messages\nWHERE board = 'Show'\n  AND CAST(post_at AS INTEGER) <= CAST(strftime('%s', 'now') AS INTEGER)\nORDER BY CAST(post_at AS INTEGER) DESC\n```\n"
     }
   ],
   "sampleData": {
@@ -59,6 +65,7 @@
       {
         "emoji": "❤️",
         "message": "Good morning, Mom! We love you.",
+        "board": "Show",
         "post_at": {
           "daysFromToday": 0
         }
@@ -66,40 +73,40 @@
       {
         "emoji": "📞",
         "message": "Sarah will call you tonight after dinner.",
+        "board": "Show",
         "post_at": {
           "daysFromToday": 0
-        },
-        "expires": {
-          "daysFromToday": 1
         }
       },
       {
         "emoji": "🚗",
         "message": "Michael is coming to see you in a few days. He'll take you out for lunch.",
+        "board": "Show",
         "post_at": {
           "daysFromToday": 0
-        },
-        "expires": {
-          "daysFromToday": 4
         }
       },
       {
         "emoji": "🎂",
         "message": "Emma's birthday is next week. We'll all call her together.",
+        "board": "Show",
         "post_at": {
           "daysFromToday": 0
-        },
-        "expires": {
-          "daysFromToday": 8
         }
       },
       {
         "message": "Your hair appointment is on Friday at 10.",
+        "board": "Show",
         "post_at": {
           "daysFromToday": 0
-        },
-        "expires": {
-          "daysFromToday": 6
+        }
+      },
+      {
+        "emoji": "🎄",
+        "message": "Merry Christmas! We'll all be there for lunch.",
+        "board": "Hide",
+        "post_at": {
+          "daysFromToday": 0
         }
       }
     ]
